@@ -41,11 +41,16 @@ class EdenRuntimeTests(unittest.TestCase):
         self.assertIsNone(eden.claim_task("worker-c"))
         eden.approve_job(jid,True,"test-operator")
         self.assertIsNotNone(eden.claim_task("worker-c"))
-    def test_kill_switch_blocks_claims(self):
-        eden.create_job({"start":0,"end":10,"chunk_size":10})
+    def test_kill_switch_revokes_active_leases(self):
+        jid=eden.create_job({"start":0,"end":10,"chunk_size":10})
         eden.register_worker("worker-d",["sum_squares"])
-        eden.set_suspended(True,"test")
+        task=eden.claim_task("worker-d")
+        self.assertIsNotNone(task)
+        eden.set_suspended(True,"operator test")
         self.assertIsNone(eden.claim_task("worker-d"))
+        value=str(eden.sum_squares(0,10))
+        with self.assertRaises(PermissionError):
+            eden.complete_task("worker-d",task["task_id"],value,hashlib.sha256(value.encode()).hexdigest())
         eden.set_suspended(False,"")
         self.assertIsNotNone(eden.claim_task("worker-d"))
     def test_worker_credential_is_per_worker(self):
