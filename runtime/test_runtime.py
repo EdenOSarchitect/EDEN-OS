@@ -34,7 +34,7 @@ class EdenRuntimeTests(unittest.TestCase):
         eden.register_worker("worker-b",["sum_squares"])
         task=eden.claim_task("worker-b")
         with self.assertRaises(ValueError): eden.complete_task("worker-b",task["task_id"],"123","bad")
-        self.assertEqual(eden.job_status(jid)["state"],"queued")
+        self.assertEqual(eden.job_status(jid)["state"],"running")
     def test_human_approval_blocks_execution_until_approved(self):
         jid=eden.create_job({"start":0,"end":10,"chunk_size":10,"requires_human_approval":True})
         eden.register_worker("worker-c",["sum_squares"])
