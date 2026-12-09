@@ -107,7 +107,7 @@ def create_job(body):
         "ECARE":"DISTRIBUTED_WORKER_QUEUE","PROVIDENCE":"COORDINATOR_RECOMPUTATION","MARBLES":"HASH_CHAIN"},
       "baseline":{"operations":end-start,"method":"integer sum-of-squares range"},
       "optimisation":{"strategy":"bounded chunk parallelism","chunk_count":len(chunks),"chunk_size":chunk_size},
-      "confidence":{"level":"HIGH","basis":"deterministic integer workload; independent coordinator recomputation"},
+      "confidence":{"level":"NOT_CALIBRATED","basis":"learned EBN calibration is not connected in v1"},
       "risk":"REQUIRES_APPROVAL" if needs_approval else "LOW"
     }
     with _lock, connect() as c:
@@ -215,9 +215,16 @@ def approve_job(job_id, approved, actor):
     return {"job_id":job_id,"decision":decision}
 
 def set_suspended(suspended, reason):
-    with connect() as c:
+    with _lock, connect() as c:
+        c.execute("BEGIN IMMEDIATE")
+        now=int(time.time())
         c.execute("UPDATE system_state SET suspended=?,reason=?,changed_at=? WHERE id=1",
-                  (1 if suspended else 0,reason,int(time.time())))
+                  (1 if suspended else 0,reason,now))
+        if suspended:
+            c.execute("UPDATE tasks SET state='queued',worker_id=NULL,lease_until=NULL WHERE state='leased'")
+        record(c,"SYSTEM","SYSTEM_SUSPENDED" if suspended else "SYSTEM_RESUMED",
+               {"reason":reason,"outstanding_leases_revoked":bool(suspended)})
+        c.commit()
     return {"suspended":bool(suspended),"reason":reason}
 
 def job_status(job_id):
@@ -280,9 +287,9 @@ class Handler(BaseHTTPRequestHandler):
                   "suspend_reason":state["reason"],"registered_workers":workers,
                   "modules":{"AURA":"implemented: host snapshot","MANIFOLD":"implemented: request validation",
                     "CHRYSALIS":"implemented: range decomposition","REFINERY":"baseline accounting v1",
-                    "EBN":"deterministic confidence metadata","SHADOW":"counterfactual baseline metadata",
-                    "VSURF":"exact integer representation","CHRONONAV":"chunk scheduler v1","GUARDIAN":"policy + approval gate",
-                    "ECARE":"distributed worker queue","PROVIDENCE":"independent recomputation","MARBLES":"SHA-256 hash chain",
+                    "EBN":"NOT_INTEGRATED: learned calibration adapter pending","SHADOW":"NOT_INTEGRATED: counterfactual evaluator pending",
+                    "VSURF":"exact integer representation","CHRONONAV":"FIFO chunk scheduler v1; optimiser adapter pending","GUARDIAN":"policy + approval gate",
+                    "ECARE":"distributed worker queue","PROVIDENCE":"independent recomputation","MARBLES":"unsigned SHA-256 hash chain",
                     "VALUE_LEDGER":"resource and operation reconciliation; physical energy not measured"}})
             if path.startswith("/v1/jobs/"):
                 self.admin(); jid=path.rsplit("/",1)[-1]; result=job_status(jid)
@@ -301,7 +308,7 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/v1/jobs":
                 self.admin()
                 # AURA: capture bounded host facts; no sensitive environment values.
-                data.setdefault("observation",{"timestamp":int(time.time()),"platform":os.name,"cpu_count":os.cpu_count()})
+                data["observation"]={"timestamp":int(time.time()),"platform":os.name,"cpu_count":os.cpu_count()}
                 jid=create_job(data)
                 return send_json(self,202,{"job_id":jid,"state":"awaiting_approval" if data.get("requires_human_approval") else "queued"})
             if path=="/v1/workers":
@@ -332,7 +339,12 @@ class Handler(BaseHTTPRequestHandler):
             path=urlparse(self.path).path
             if path.startswith("/v1/workers/"):
                 wid=path.rsplit("/",1)[-1]
-                with connect() as c: c.execute("UPDATE workers SET status='revoked' WHERE id=?",(wid,))
+                with _lock, connect() as c:
+                    c.execute("BEGIN IMMEDIATE")
+                    c.execute("UPDATE workers SET status='revoked' WHERE id=?",(wid,))
+                    c.execute("UPDATE tasks SET state='queued',worker_id=NULL,lease_until=NULL WHERE worker_id=? AND state='leased'",(wid,))
+                    record(c,"SYSTEM","WORKER_REVOKED",{"worker_id":wid})
+                    c.commit()
                 return send_json(self,200,{"worker_id":wid,"status":"revoked"})
             return send_json(self,404,{"error":"not found"})
         except PermissionError as e: return send_json(self,401,{"error":str(e)})
