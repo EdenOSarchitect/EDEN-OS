@@ -307,6 +307,7 @@ test("emits og:image for a public host and prefers a custom card", () => {
     appName: "Wild Race",
     host: "wild-race.grok.me",
     site: { title: "Wild Race" },
+    cwd: "/tmp/eden-test-without-custom-og",
   });
   assert.match(
     placeholder,
