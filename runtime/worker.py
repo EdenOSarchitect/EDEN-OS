@@ -2,7 +2,8 @@
 """Opt-in EDEN worker harness. Executes only the bounded sum_squares operation."""
 import hashlib, hmac, json, os, time, urllib.error, urllib.request
 
-COORD=os.environ["EDEN_COORDINATOR_URL"].rstrip("/")
+_COORD=os.environ["EDEN_COORDINATOR_URL"].rstrip("/")
+COORD=_COORD if _COORD.startswith(("http://","https://")) else "https://"+_COORD
 WORKER_ID=os.environ["EDEN_WORKER_ID"]
 ENROLL=os.environ["EDEN_WORKER_ENROLLMENT_SECRET"]
 POLL=float(os.getenv("EDEN_POLL_SECONDS","1.0"))
