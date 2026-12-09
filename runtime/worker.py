@@ -24,6 +24,7 @@ def main():
     print("EDEN worker harness starting: "+WORKER_ID,flush=True)
     while True:
         try:
+            request("/v1/heartbeat",{})
             task=request("/v1/claim",{}).get("task")
             if not task:
                 time.sleep(POLL); continue
