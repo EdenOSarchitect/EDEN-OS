@@ -1,0 +1,28 @@
+name: EDEN runtime validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "runtime/**"
+      - ".github/workflows/eden-runtime.yml"
+  push:
+    branches: [main]
+    paths:
+      - "runtime/**"
+      - ".github/workflows/eden-runtime.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit and policy tests
+        run: python -m unittest discover -s runtime -v
+      - name: Build worker/coordinator image
+        run: docker build -f runtime/Dockerfile -t eden-unified-runtime:ci .
