@@ -13,8 +13,6 @@ services:
       mountPath: /var/data
       sizeGB: 10
     envVars:
-      - key: PORT
-        value: "8767"
       - key: EDEN_DB_PATH
         value: /var/data/eden.db
       - key: EDEN_ADMIN_TOKEN
