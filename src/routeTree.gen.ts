@@ -38,23 +38,4 @@ const AuraRoute = AuraRouteImport.update({
 const EvidenceRoute = EvidenceRouteImport.update({
   id: '/evidence',
   path: '/evidence',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MarblesRoute = MarblesRouteImport.update({
-  id: '/marbles',
-  path: '/marbles',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const NeuralRoute = NeuralRouteImport.update({
-  id: '/neural',
-  path: '/neural',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PilotRoute = PilotRouteImport.update({
-  id: '/pilot',
-  path: '/pilot',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RefineryRoute = RefineryRouteImport.update({
-  id: '/refinery',
-  path:...[truncated]
+  getParentRoute: () => rootRoÿÿÿ¶»§q«^ÿÿÿ
