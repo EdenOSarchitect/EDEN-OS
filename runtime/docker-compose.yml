@@ -1,0 +1,30 @@
+services:
+  coordinator:
+    build:
+      context: ..
+      dockerfile: runtime/Dockerfile
+    command: ["python","eden.py"]
+    ports: ["8767:8767"]
+    environment:
+      PORT: "8767"
+      EDEN_DB_PATH: /var/data/eden.db
+      EDEN_ADMIN_TOKEN: ${EDEN_ADMIN_TOKEN:?set EDEN_ADMIN_TOKEN}
+      EDEN_WORKER_ENROLLMENT_SECRET: ${EDEN_WORKER_ENROLLMENT_SECRET:?set EDEN_WORKER_ENROLLMENT_SECRET}
+      EDEN_MAX_RANGE: "100000000"
+      EDEN_LEASE_SECONDS: "30"
+    volumes: ["eden-data:/var/data"]
+    restart: unless-stopped
+  worker:
+    build:
+      context: ..
+      dockerfile: runtime/Dockerfile
+    command: ["python","worker.py"]
+    environment:
+      EDEN_COORDINATOR_URL: http://coordinator:8767
+      EDEN_WORKER_ID: local-harness-01
+      EDEN_WORKER_ENROLLMENT_SECRET: ${EDEN_WORKER_ENROLLMENT_SECRET:?set EDEN_WORKER_ENROLLMENT_SECRET}
+      EDEN_POLL_SECONDS: "0.5"
+    depends_on: [coordinator]
+    restart: unless-stopped
+volumes:
+  eden-data:
