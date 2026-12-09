@@ -1,0 +1,43 @@
+# Render Blueprint: one durable coordinator plus horizontally scalable workers.
+# Set EDEN_ADMIN_TOKEN and EDEN_WORKER_ENROLLMENT_SECRET as dashboard secrets before deploy.
+services:
+  - type: web
+    name: eden-unified-runtime
+    runtime: docker
+    dockerfilePath: ./runtime/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: eden-runtime-data
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: PORT
+        value: "8767"
+      - key: EDEN_DB_PATH
+        value: /var/data/eden.db
+      - key: EDEN_ADMIN_TOKEN
+        sync: false
+      - key: EDEN_WORKER_ENROLLMENT_SECRET
+        sync: false
+      - key: EDEN_MAX_RANGE
+        value: "100000000"
+  - type: worker
+    name: eden-compute-worker
+    runtime: docker
+    dockerfilePath: ./runtime/Dockerfile
+    dockerContext: .
+    plan: starter
+    numInstances: 1
+    dockerCommand: python worker.py
+    envVars:
+      - key: EDEN_COORDINATOR_URL
+        fromService:
+          type: web
+          name: eden-unified-runtime
+          property: host
+      - key: EDEN_WORKER_ID
+        value: render-worker-01
+      - key: EDEN_WORKER_ENROLLMENT_SECRET
+        sync: false
