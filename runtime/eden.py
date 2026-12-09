@@ -237,15 +237,18 @@ def job_status(job_id):
           "plan":plan,"evidence":[dict(x) for x in events]}
 
 def evidence_chain_valid(job_id):
+    # Evidence is one global append-only chain; validate every link, not a per-job fragment.
     with connect() as c:
-        rows=c.execute("SELECT * FROM evidence WHERE job_id=? ORDER BY seq",(job_id,)).fetchall()
-    previous=None
+        rows=c.execute("SELECT * FROM evidence ORDER BY seq").fetchall()
+    previous="0"*64
+    found=False
     for row in rows:
-        if previous is not None and row["previous_hash"]!=previous: return False
+        if row["previous_hash"]!=previous: return False
         body={"job_id":row["job_id"],"event":row["event"],"payload":json.loads(row["payload"]),"previous_hash":row["previous_hash"]}
         if sha(canonical(body))!=row["event_hash"]: return False
         previous=row["event_hash"]
-    return True
+        found = found or row["job_id"]==job_id
+    return found
 
 def send_json(h, status, data):
     raw=canonical(data).encode()
