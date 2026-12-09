@@ -40,6 +40,10 @@ The 12 tests cover seal tampering, HMAC mismatch, evidence-order enforcement, ca
 
 A local pass is **MEASURED**, not an independent security certification. See [EDEN-REPRO-001](../../issues/1) for the external reproduction milestone.
 
+## Unified runtime
+
+A deployable distributed-compute vertical slice, external opt-in worker harness, deterministic governance gate, independent verification and hash-chained evidence service is available in [`runtime/README.md`](runtime/README.md). Its implementation boundaries and outstanding production integrations are documented there.
+
 ## Core research areas
 
 - evidence-gated efficiency accounting;
